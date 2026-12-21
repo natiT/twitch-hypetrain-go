@@ -11,9 +11,10 @@ Tested under Linux. But since its go and no OS specific functions needed as iam 
 
 ### Download
 
-Get the Linux or Windows archive from the
-[latest release](https://github.com/natiT/twitch-hypetrain-go/releases/latest),
-unpack it and start `hypetrain-overlay` (`hypetrain-overlay.exe` on Windows).
+Get the download from the
+[latest release](https://github.com/natiT/twitch-hypetrain-go/releases/latest):
+on Windows start `hypetrain-overlay.exe`, on Linux unpack the `.tar.gz` and
+start `hypetrain-overlay`.
 The binaries are not signed, so Windows may show a SmartScreen warning.
 
 ### Build it yourself
