@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 500" width="600" height="500">
+  <defs>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d8f0ff"/>
+      <stop offset="1" stop-color="#8cc4ea"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c0392b"/>
+      <stop offset="1" stop-color="#8e2219"/>
+    </linearGradient>
+    <linearGradient id="roof" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4a4f5a"/>
+      <stop offset="1" stop-color="#2c3038"/>
+    </linearGradient>
+  </defs>
+
+  <!-- roof -->
+  <path d="M30 92 Q300 40 570 92 L570 108 L30 108 Z" fill="url(#roof)"/>
+
+  <!-- upper section: two compartments -->
+  <rect x="40" y="104" width="520" height="176" fill="url(#body)" stroke="#5c1610" stroke-width="6"/>
+  <g id="compartment">
+    <rect x="62" y="120" width="226" height="148" rx="14" fill="url(#glass)" stroke="#f1c40f" stroke-width="6"/>
+    <!-- name board -->
+    <rect x="95" y="128" width="160" height="30" rx="8" fill="#ffffff" fill-opacity="0.75"/>
+    <!-- passenger: shoulders + head -->
+    <path d="M110 268 Q110 222 175 218 Q240 222 240 268 Z" fill="#2c3e66"/>
+    <ellipse cx="175" cy="196" rx="34" ry="30" fill="#34495e"/>
+  </g>
+  <use href="#compartment" x="250"/>
+  <!-- divider between the two compartments -->
+  <rect x="294" y="104" width="12" height="176" fill="#5c1610"/>
+
+  <!-- lower section: car body -->
+  <rect x="40" y="280" width="520" height="140" fill="url(#body)" stroke="#5c1610" stroke-width="6"/>
+  <rect x="40" y="300" width="520" height="14" fill="#f1c40f"/>
+  <rect x="70" y="330" width="460" height="70" rx="10" fill="none" stroke="#f1c40f" stroke-width="4"/>
+
+  <!-- undercarriage + wheels -->
+  <rect x="60" y="420" width="480" height="14" fill="#2c3038"/>
+  <g fill="#1f2228" stroke="#9aa0a8" stroke-width="6">
+    <circle cx="130" cy="448" r="32"/>
+    <circle cx="210" cy="448" r="32"/>
+    <circle cx="390" cy="448" r="32"/>
+    <circle cx="470" cy="448" r="32"/>
+  </g>
+  <g fill="#9aa0a8">
+    <circle cx="130" cy="448" r="8"/>
+    <circle cx="210" cy="448" r="8"/>
+    <circle cx="390" cy="448" r="8"/>
+    <circle cx="470" cy="448" r="8"/>
+  </g>
+</svg>

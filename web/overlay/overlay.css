@@ -1,0 +1,173 @@
+/* OBS's browser source injects `body { background-color: rgba(0,0,0,0) }` by
+   default, so on stream this dark backing is overridden and the overlay stays
+   transparent. In a plain browser / the setup preview it shows as a backdrop. */
+html {
+    background: transparent;
+}
+body {
+    background: #16181c;
+    margin: 0;
+}
+
+#traincontainer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    height: 1080px;
+    display: flex;
+    /* Nothing shows until the start trigger. .shown is added on start and only
+       removed once the departure animation has finished, so the chain is also
+       visible while it pulls away. */
+    visibility: hidden;
+    /* row-reverse: the lead car sits at the right edge, each body car is
+       appended to its left, so the chain only grows leftward off-canvas. */
+    flex-direction: row-reverse;
+    flex-wrap: nowrap;
+    align-items: center;
+    /* Parked position, before arrival: the whole chain sits off the LEFT edge.
+       -100vw carries its right edge to the viewport's left edge; the extra
+       -100% (its own width) and -80px guarantee full clearance for any chain
+       length. No transition on the bare selector on purpose — a width change
+       (adding/removing cars) must not animate this. overlay.js adds .animate
+       only around arrival/departure. */
+    transform: translateX(calc(-100vw - 100% - 80px));
+}
+
+#traincontainer.shown {
+    visibility: visible;
+}
+
+/* Docked: the chain at rest against the right edge. */
+#traincontainer.docked {
+    transform: translateX(0);
+}
+
+/* Departing: the chain continues forward and clears the RIGHT edge. */
+#traincontainer.departing {
+    transform: translateX(calc(100% + 80px));
+}
+
+#traincontainer.animate.docked {
+    /* arrival speed: the train driving in from the left. Tune here. */
+    transition: transform 1.8s ease-out;
+}
+
+#traincontainer.animate.departing {
+    /* departure speed: the train pulling away to the right. Tune here. */
+    transition: transform 6s ease-in;
+}
+
+.car {
+    flex: 0 0 auto;
+    width: 200px;
+    height: 200px;
+    background-size: contain;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+/* Per-car spacing (margin-right for the horizontal gap, because the container
+   is row-reverse; margin-top for the vertical offset) is set inline by
+   overlay.js from each slot's own config — it differs per body slot. */
+
+/* Only body cars slide in, and only ever get created while the chain is
+   running. The lead car is the anchor and must never animate (it would flash
+   on screen on reload while the chain is hidden). */
+.car.body {
+    animation: car-slide-in 0.5s ease-out;
+}
+
+.car {
+    position: relative;
+}
+
+/* Passenger names: one label per seat, centered on the seat position the
+   setup page stored (left/top/font-size are set inline by overlay.js). The
+   .names layer covers the car box so percentages are relative to the car.
+   Placeholder text styling — this becomes a Twitch / 7TV emote later. */
+.car .names {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+/* The seat point is the center of the name; the emote hangs below it.
+   overlay.js sets the transform that shifts the label up by half the name's
+   height (it depends on the font size). Line height + padding here must match
+   NAME_LINE_HEIGHT / NAME_PADDING_Y_PX in overlay.js. */
+.car .passenger {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    /* `translate` stacks on the centering transform set by overlay.js */
+    animation: passenger-bounce 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes passenger-bounce {
+    from { translate: 0 0; }
+    to   { translate: 0 -14px; }
+}
+
+.car .passenger .name {
+    max-width: 240px;
+    padding: 2px 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background: rgba(0, 0, 0, 0.78);
+    color: #fff;
+    border-radius: 6px;
+    font-family: system-ui, "Segoe UI", sans-serif;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.car .passenger .emote {
+    width: auto;
+    display: block;
+}
+
+/* Idle motion (setup checkbox): every car wobbles in a small circle while the
+   train is shown. It animates the standalone `translate` property, so it
+   stacks on top of the container's docking transform and the body cars'
+   slide-in transform instead of replacing them. --wobble-delay (set per car
+   by overlay.js) staggers the cars into a ripple. Radius/speed: tune here. */
+#traincontainer.idle-motion .car.lead {
+    animation: car-wobble 2.4s linear infinite;
+}
+
+#traincontainer.idle-motion .car.body {
+    animation:
+        car-slide-in 0.5s ease-out,
+        car-wobble 2.4s linear var(--wobble-delay, 0s) infinite;
+}
+
+@keyframes car-wobble {
+    0%    { translate: 0 -3px; }
+    12.5% { translate: 2.1px -2.1px; }
+    25%   { translate: 3px 0; }
+    37.5% { translate: 2.1px 2.1px; }
+    50%   { translate: 0 3px; }
+    62.5% { translate: -2.1px 2.1px; }
+    75%   { translate: -3px 0; }
+    87.5% { translate: -2.1px -2.1px; }
+    100%  { translate: 0 -3px; }
+}
+
+@keyframes car-slide-in {
+    from { transform: translateX(-60px); opacity: 0; }
+    to   { transform: translateX(0); opacity: 1; }
+}
+
+/* Diagonal watermark over the whole overlay while a train holds fake riders
+   from the setup page. Tiled, so cropping the source does not remove it. */
+#testingbanner {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0.4;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='384' height='216'%3E%3Ctext x='192' y='108' transform='rotate(-29 192 108)' text-anchor='middle' dominant-baseline='middle' font-family='system-ui,sans-serif' font-size='28' font-weight='800' fill='white' stroke='black' stroke-width='1'%3ETESTING HYPETRAIN%3C/text%3E%3C/svg%3E") repeat;
+}

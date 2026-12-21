@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.violet.min.css">
+    <title>Hypetrain Setup</title>
+    <style>
+        .tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+            margin-bottom: 1rem;
+        }
+        .tabs button {
+            width: auto;
+            padding: 0.4rem 0.9rem;
+            margin: 0;
+        }
+        .tabs button:not(.active) {
+            background: transparent;
+            color: var(--pico-color);
+            border-color: var(--pico-muted-border-color, #444);
+        }
+        .panel[hidden], .tabs button[hidden] { display: none; }
+        .body-count select { width: auto; margin-left: 0.5rem; }
+        .slot-edit {
+            display: flex;
+            gap: 1rem;
+            align-items: flex-start;
+        }
+        .slot-edit .fields { flex: 1; }
+        .slot-edit label { margin-bottom: 0.4rem; }
+
+        .preview-frame {
+            --preview-zoom: 0.18;
+            width: calc(1920px * var(--preview-zoom) + 2px);
+            max-width: 100%;
+            overflow: hidden;
+            line-height: 0;
+            border: 1px solid var(--pico-muted-border-color, #444);
+            /* checkerboard so a transparent overlay reads clearly, like OBS */
+            background: repeating-conic-gradient(#2a2d33 0% 25%, #202329 0% 50%) 0 / 32px 32px;
+        }
+        .preview-frame iframe {
+            width: 1920px;
+            height: 1080px;
+            border: 0;
+            background: transparent;
+            /* zoom, not transform: a transformed iframe gets an opaque white
+               compositing layer in Chrome and hides the checkerboard */
+            zoom: var(--preview-zoom);
+        }
+        .preview-buttons {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+        }
+        .preview-buttons button { width: auto; margin: 0; }
+
+        .name-editor { margin-top: 1rem; }
+        /* The stage reaches past the car box on every side (x -25..125 %,
+           y -50..125 %) so names can sit above or beside the car. */
+        .name-stage {
+            --car: 250px; /* EDITOR_CAR_PX in name-editor.js */
+            position: relative;
+            width: calc(var(--car) * 1.5);
+            height: calc(var(--car) * 1.75);
+            border: 1px dashed var(--pico-muted-border-color, #444);
+            background: repeating-conic-gradient(#2a2d33 0% 25%, #202329 0% 50%) 0 / 24px 24px;
+            margin-bottom: 0.75rem;
+            touch-action: none;
+        }
+        .name-car {
+            position: absolute;
+            left: calc(var(--car) * 0.25);
+            top: calc(var(--car) * 0.5);
+            width: var(--car);
+            height: var(--car);
+            outline: 1px solid #7c5cff;
+            background: center / contain no-repeat;
+        }
+        .name-car .passenger {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            cursor: grab;
+            user-select: none;
+        }
+        .name-car .passenger .name {
+            padding: 2.5px 10px; /* overlay padding × editor scale */
+            white-space: nowrap;
+            background: rgba(0, 0, 0, 0.78);
+            color: #fff;
+            border-radius: 6px;
+            font-family: system-ui, "Segoe UI", sans-serif;
+            font-weight: 600;
+            line-height: 1.25;
+        }
+        .name-car .passenger .emote { width: auto; display: block; }
+
+        #twitch-auth button { width: auto; margin: 0 0.5rem 0 0; }
+        .guide-steps img {
+            display: block;
+            max-width: 100%;
+            margin: 0.5rem 0 1rem;
+            border: 1px solid var(--pico-muted-border-color, #444);
+            border-radius: 6px;
+        }
+        .login-warning {
+            padding: 0.5rem 0.75rem;
+            border-left: 4px solid #f5a623;
+            background: rgba(245, 166, 35, 0.1);
+        }
+        .client-id-row { display: flex; gap: 0.5rem; align-items: flex-start; }
+        .client-id-row input { flex: 1; font-family: monospace; }
+        .device-code {
+            font-size: 1.5rem;
+            letter-spacing: 0.2em;
+            font-family: monospace;
+        }
+        h1 { font-size: 1.75rem; }
+        h2 { font-size: 1.25rem; }
+        h3 { font-size: 1rem; }
+        article { padding: 1.5rem; }
+        .login-warning, .permissions { font-size: 0.875rem; }
+        .permissions { margin: 1rem 0 0; }
+        .testing, .testing summary:last-child { margin-bottom: 0; }
+        .tabs { margin-top: 1rem; }
+
+        /* the name stage already shows the car image */
+        .slot-edit > img { display: none; }
+        .slot-edit .fields {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            grid-template-rows: repeat(5, max-content) 1fr;
+            column-gap: 2rem;
+        }
+        .fields > * { grid-column: 1; }
+        .fields > button { justify-self: start; }
+        .fields > .name-editor {
+            grid-column: 2;
+            grid-row: 1 / -1;
+            margin-top: 0;
+        }
+        @media (min-width: 576px) {
+            .preview-frame { --preview-zoom: 0.238; }
+        }
+        @media (min-width: 768px) {
+            .preview-frame { --preview-zoom: 0.335; }
+        }
+        @media (max-width: 1023px) {
+            .slot-edit .fields { display: block; }
+        }
+        @media (min-width: 1024px) {
+            /* card content is exactly as wide as the preview */
+            main.container, footer.container { max-width: calc(912px + 3rem); }
+            .preview-frame { --preview-zoom: 0.475; }
+        }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <header><h1>Hypetrain Setup</h1></header>
+
+        <article id="twitch-auth">
+            <h2>Twitch</h2>
+
+            <h3>1. Twitch client ID (required)</h3>
+            <p>Every streamer uses their own free Twitch app. You only do this once (about 2 minutes).</p>
+            <details id="twitch-client-id-guide">
+                <summary>Show step-by-step guide with pictures</summary>
+                <ol class="guide-steps">
+                    <li>Open <a href="https://dev.twitch.tv/console/apps" target="_blank" rel="noopener">dev.twitch.tv/console/apps</a>
+                        and click <strong>Log in with Twitch</strong>. Twitch requires two-factor authentication
+                        on your account for this page.
+                        <img src="img/twitch-step1-login.png" alt="Twitch developer console login button" loading="lazy"></li>
+                    <li>Click <strong>Register Your Application</strong> at the top right.
+                        <img src="img/twitch-step2-register.png" alt="Register Your Application button" loading="lazy"></li>
+                    <li>Fill in the form:
+                        <ol>
+                            <li><strong>Name</strong>: anything you like, e.g. “My Hypetrain”.</li>
+                            <li><strong>OAuth Redirect URLs</strong>: type <code>http://localhost</code> and click <strong>Add</strong>.
+                                It is required by the form but not used.</li>
+                            <li><strong>Category</strong>: e.g. <em>Broadcaster Suite</em>.</li>
+                            <li><strong>Client Type</strong>: choose <strong>Public</strong>.</li>
+                            <li>Click <strong>Create</strong>.</li>
+                        </ol>
+                        <img src="img/twitch-step3-form.png" alt="Registration form with the five fields marked" loading="lazy"></li>
+                    <li>Back in the list, click <strong>Manage</strong> next to your new app.
+                        <img src="img/twitch-step4-manage.png" alt="Manage button in the app list" loading="lazy"></li>
+                    <li>Copy the <strong>Client ID</strong> and paste it into the field below, then click <strong>Save</strong>.
+                        You do <em>not</em> need a client secret.
+                        <img src="img/twitch-step4-client-id.png" alt="Client ID field" loading="lazy"></li>
+                </ol>
+                <p><small>The pictures show the German console; the buttons are in the same places in English.</small></p>
+            </details>
+            <form id="twitch-client-id-form" class="client-id-row">
+                <input type="text" id="twitch-client-id" name="clientId" required autocomplete="off" spellcheck="false"
+                       placeholder="Client ID (30 characters)">
+                <button type="submit">Save</button>
+            </form>
+            <p id="twitch-client-id-hint"></p>
+            <p><small>Changing the client ID logs Twitch out; connect again afterwards.</small></p>
+
+            <h3>2. Connect your channel</h3>
+            <p id="twitch-status">Checking Twitch connection…</p>
+            <div id="twitch-device" hidden>
+                <p>Open <a id="twitch-verification-link" href="#" target="_blank" rel="noopener">the Twitch activation page</a>
+                   and enter this code:</p>
+                <p><strong id="twitch-user-code" class="device-code"></strong></p>
+            </div>
+            <p class="login-warning"><strong>Important:</strong> disable your ad blocker (uBlock, AdGuard, Brave Shields, Pi-hole …)
+                while you log in. It can block the Twitch login page, which then stays blank or shows
+                “site can't be reached”. You can turn it back on afterwards.</p>
+            <button id="twitch-authorize" type="button">Authorize Twitch</button>
+            <button id="twitch-logout" type="button" class="secondary outline" hidden>Log out</button>
+            <details class="permissions">
+                <summary>Which permissions does Twitch ask for?</summary>
+                <p><small>Twitch will ask you to allow two permissions:
+                <strong>View Hype Train events</strong> (<code>channel:read:hype_train</code>) to build the train, and
+                <strong>Read chat messages</strong> (<code>user:read:chat</code>) to show each rider's last emote.
+                Nothing is posted and no other data is read.</small></p>
+            </details>
+        </article>
+
+        <article>
+            <h2>Cars</h2>
+            <p>Pick a car, upload its image, and slide its spacing. Missing images show
+               as coloured rectangles. Body images repeat and cycle as the chain grows;
+               negative values overlap transparent image borders.</p>
+
+            <label class="body-count">Body images in use
+                <select id="body-count"></select></label>
+            <label><input type="checkbox" id="idle-motion" role="switch">
+                Idle motion – cars wobble gently while the train is shown</label>
+
+            <div class="tabs" role="tablist"></div>
+            <div class="tab-panels"></div>
+        </article>
+
+        <article>
+            <details class="testing">
+                <summary><strong>Testing</strong> – try the train with fake riders</summary>
+                <div class="preview-frame">
+                    <iframe src="/overlay/overlay.html" title="overlay preview"></iframe>
+                </div>
+                <div class="preview-buttons">
+                    <button id="starthypetrain">Start Hypetrain</button>
+                    <button id="addTrain">Add Car</button>
+                    <button id="endhypetrain">End Hypetrain</button>
+                </div>
+            </details>
+        </article>
+
+        <article id="overlay-link-box">
+            <h2>Overlay link for OBS</h2>
+            <p>Add a <strong>Browser Source</strong> in OBS and paste this URL. Keep this app running while you stream.</p>
+            <div class="client-id-row">
+                <input type="text" id="overlay-url" readonly value="http://localhost:7171/overlay/overlay.html">
+                <button id="overlay-url-copy" type="button">Copy</button>
+            </div>
+            <p><a id="overlay-url-open" href="/overlay/overlay.html" target="_blank" rel="noopener">Open overlay in a new tab</a></p>
+        </article>
+    </main>
+    <footer class="container">
+        created by: natiT
+    </footer>
+    <script src="setup.js"></script>
+    <script src="name-editor.js"></script>
+</body>
+</html>
