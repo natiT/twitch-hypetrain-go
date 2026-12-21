@@ -3,6 +3,10 @@
 A local OBS overlay that shows a Twitch hype train as a train: every group of
 contributors adds a car, with their names and last chat emote (Twitch and 7TV).
 
+## Tested on
+
+Tested under Linux. But since its go and no OS specific functions needed as iam aware of it should also run on Windows. Please let me know if not
+
 ## Run
 
 ```sh
